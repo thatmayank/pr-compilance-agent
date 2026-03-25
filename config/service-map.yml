@@ -1,0 +1,27 @@
+# =============================================================================
+# Service Mapping — File Path to Service
+# =============================================================================
+# Maps file path patterns to services for Datadog monitor lookups and
+# Devtron deployment tracking. Used by the CI Gate and Audit agents.
+#
+# path:        glob pattern matched against changed files in PR diff
+# service:     human-readable service name
+# datadog_tag: tag used to filter Datadog monitors (service:<value>)
+# devtron_app: Devtron app name for deployment history lookup
+# =============================================================================
+
+mappings:
+  - path: "src/api/**"
+    service: "api-gateway"
+    datadog_tag: "service:api-gateway"
+    devtron_app: "api-gateway"
+
+  - path: "src/workers/**"
+    service: "background-workers"
+    datadog_tag: "service:background-workers"
+    devtron_app: "background-workers"
+
+  - path: "src/auth/**"
+    service: "auth-service"
+    datadog_tag: "service:auth-service"
+    devtron_app: "auth-service"

@@ -1,0 +1,168 @@
+# =============================================================================
+# PR Compliance Agent — Unified Configuration
+# =============================================================================
+# All settings in one file. Credentials use ${ENV_VAR} syntax and are
+# resolved at startup from environment variables (injected via Devtron secrets
+# in production, or .env in local dev).
+# =============================================================================
+
+# ---- Service Settings ----
+service:
+  port: 3000
+  host: "0.0.0.0"
+  log_level: "info"                        # debug | info | warn | error
+  environment: "development"               # development | staging | production
+
+# ---- Integration Credentials ----
+integrations:
+  bitbucket:
+    workspace: "${BITBUCKET_WORKSPACE}"
+    base_url: "https://api.bitbucket.org/2.0"
+    auth:
+      username: "${BITBUCKET_USERNAME}"
+      password: "${BITBUCKET_APP_PASSWORD}"
+    webhook_secret: "${BITBUCKET_WEBHOOK_SECRET}"
+
+  jira:
+    base_url: "${JIRA_BASE_URL}"
+    auth:
+      email: "${JIRA_USER_EMAIL}"
+      api_token: "${JIRA_API_TOKEN}"
+    custom_fields:
+      story_points: "customfield_10016"    # find yours in Jira admin
+      sprint: "customfield_10020"
+
+  datadog:
+    api_key: "${DATADOG_API_KEY}"
+    app_key: "${DATADOG_APP_KEY}"
+    site: "datadoghq.com"
+    monitor_window_minutes: 30             # post-deploy monitoring window
+    error_rate_multiplier: 2.0             # flag if error rate doubles
+    latency_increase_pct: 50               # flag if p99 increases 50%
+
+  devtron:
+    base_url: "${DEVTRON_BASE_URL}"
+    api_token: "${DEVTRON_API_TOKEN}"
+
+  claude:
+    api_key: "${ANTHROPIC_API_KEY}"
+    default_model: "claude-sonnet-4-20250514"    # fast, for routine work
+    deep_analysis_model: "claude-opus-4-6"       # thorough, for complex PRs
+    deep_analysis_threshold:
+      lines: 300                           # use deep model when diff > 300 lines
+      services: 5                          # or touches > 5 services
+      risk_score: 7                        # or risk score > 7
+
+  slack:
+    bot_token: "${SLACK_BOT_TOKEN}"
+    channels:
+      compliance_reports: "#engineering-compliance"
+      emergency_deploys: "#emergency-deploys"
+      alerts: "#pr-agent-alerts"
+
+# ---- Database ----
+database:
+  mysql:
+    host: "${MYSQL_HOST}"
+    port: 3306
+    database: "pr_compliance"
+    username: "${MYSQL_USER}"
+    password: "${MYSQL_PASSWORD}"
+    pool_size: 10
+
+  redis:
+    url: "${REDIS_URL}"
+    key_prefix: "pr-agent:"
+
+  elasticsearch:
+    node: "${ES_NODE}"
+    api_key: "${ES_API_KEY}"
+    indices:
+      pr_search: "pr-compliance-prs"
+      decisions: "pr-compliance-decisions"
+      risk_patterns: "pr-compliance-risks"
+
+# ---- PR Policy Rules ----
+policy:
+  approvals:
+    required_count: 2
+    must_be_codeowners: true
+    stale_on_push: true                    # dismiss approvals on new commits
+
+  pr_size:
+    max_lines: 400
+    exclude_patterns:                      # don't count these in line total
+      - "*.lock"
+      - "*.snap"
+      - "**/generated/**"
+      - "**/migrations/*.sql"
+      - "package-lock.json"
+      - "yarn.lock"
+
+  naming:
+    branch_pattern: "^(feat|fix|refactor|chore|docs|test|perf)/([A-Z]+-\\d+)-.+"
+    title_pattern: "^\\[[A-Z]+-\\d+\\]\\s+(feat|fix|refactor|chore|docs|test|perf):\\s+.+"
+    title_max_length: 72                   # excluding ticket key prefix
+    commit_require_ticket: true
+
+  staleness:
+    inactive_close_days: 2                 # business days
+    approved_unmerged_close_days: 2        # business days
+    warning_before_close_hours: 4          # notify before auto-close
+
+  review_sla:
+    first_response_minutes: 60             # during business hours
+    business_hours:
+      timezone: "America/New_York"
+      start: "09:00"
+      end: "18:00"
+      days:
+        - "Monday"
+        - "Tuesday"
+        - "Wednesday"
+        - "Thursday"
+        - "Friday"
+
+  merge_method: "squash"                   # squash | merge
+
+# ---- AI Review Policy ----
+ai_review:
+  critical_blocks_merge: true              # critical AI findings block merge
+  warning_requires_justification: true     # warnings need reviewer justification
+  submitter_cannot_resolve: true           # only reviewers can resolve AI comments
+
+# ---- Lint Suppression Policy ----
+lint_suppression:
+  flag_all: true                           # flag any suppression in new code
+  security_rules_require_security_team:
+    eslint:
+      - "no-eval"
+      - "no-implied-eval"
+      - "security/*"
+    ruff:
+      - "S101"
+      - "S301"
+      - "S608"
+    checkstyle: []
+    spotbugs:
+      - "SQL_INJECTION"
+      - "XSS_REQUEST_WRAPPER"
+
+# ---- Scheduler Settings ----
+scheduler:
+  staleness_check:
+    cron: "0 */2 9-18 * * 1-5"            # every 2h during business hours, weekdays
+  daily_sla_report:
+    cron: "0 0 9 * * 1-5"                 # 9am weekdays
+  weekly_compliance_report:
+    cron: "0 0 9 * * 1"                   # 9am Monday
+
+# ---- Learning System Settings ----
+learning:
+  enabled: true
+  pattern_threshold: 3                     # minimum occurrences to consider "learned"
+  similarity_window_days: 90               # how far back for RAG retrieval
+  similar_pr_limit: 5                      # how many similar PRs in prompt context
+  pattern_ttl_days: 180                    # auto-prune patterns not seen recently
+  track_description_edits: true            # compare auto-generated vs final description
+  track_dismissal_rates: true              # track AI warning dismissal rates

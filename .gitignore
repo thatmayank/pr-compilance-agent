@@ -1,0 +1,19 @@
+node_modules/
+dist/
+*.log
+*.log.*
+.DS_Store
+coverage/
+.nyc_output/
+
+# Environment and secrets
+.env
+.env.*
+.env.local
+
+# Claude Code local settings (per-user)
+.claude/
+
+# CLI build output (compiled in-place)
+cli/bin/*.js
+cli/commands/*.js

@@ -1,0 +1,32 @@
+{
+  "name": "@73strings/pr-compliance-agent",
+  "version": "1.0.0",
+  "description": "Unified PR compliance enforcement microservice",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/server.js",
+    "migrate": "tsx src/database/migrate.ts"
+  },
+  "dependencies": {
+    "fastify": "^4.28.0",
+    "@fastify/cors": "^9.0.0",
+    "bullmq": "^5.12.0",
+    "ioredis": "^5.4.0",
+    "mysql2": "^3.11.0",
+    "@elastic/elasticsearch": "^8.15.0",
+    "@anthropic-ai/sdk": "^0.32.0",
+    "node-cron": "^3.0.3",
+    "js-yaml": "^4.1.0",
+    "zod": "^3.23.0",
+    "pino": "^9.3.0",
+    "minimatch": "^10.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0",
+    "tsx": "^4.19.0",
+    "@types/node": "^22.0.0",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node-cron": "^3.0.11"
+  }
+}
